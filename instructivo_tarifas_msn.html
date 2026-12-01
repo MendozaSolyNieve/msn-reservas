@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instructivo — Sistema de tarifas · Mendoza Sol y Nieve</title>
+<style>
+  :root{--az:#0f4c81;--vd:#15803d;--gr:#475569;--bd:#e2e8f0;--bg:#f8fafc;--am:#fef3c7;--rj:#fee2e2;--ok:#dcfce7}
+  *{box-sizing:border-box}
+  body{font-family:Segoe UI,Arial,sans-serif;color:#0f172a;background:#fff;margin:0;line-height:1.55;font-size:15px}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 22px 60px}
+  h1{color:var(--az);font-size:26px;margin:0 0 4px}
+  .sub{color:var(--gr);margin:0 0 22px;font-size:14px}
+  h2{color:var(--az);font-size:19px;margin:34px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--bd)}
+  h3{font-size:15.5px;margin:20px 0 6px;color:#1e293b}
+  p{margin:8px 0}
+  code{background:#eef2f7;padding:1px 6px;border-radius:4px;font-size:13px}
+  pre{background:#0f172a;color:#e2e8f0;padding:12px 14px;border-radius:8px;overflow:auto;font-size:12.5px;line-height:1.45}
+  table{border-collapse:collapse;width:100%;margin:10px 0;font-size:13.5px}
+  th,td{border:1px solid var(--bd);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:var(--bg)}
+  .box{border-radius:8px;padding:11px 14px;margin:12px 0;font-size:14px}
+  .tip{background:var(--ok);border:1px solid #86efac}
+  .warn{background:var(--am);border:1px solid #fde68a}
+  .bad{background:var(--rj);border:1px solid #fca5a5}
+  .info{background:#eff6ff;border:1px solid #bfdbfe}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:12px 0}
+  .flow div{flex:1;min-width:150px;border:1px solid var(--bd);border-radius:8px;padding:10px 12px;background:var(--bg);font-size:13px}
+  .flow b{display:block;color:var(--az);margin-bottom:3px}
+  .arrow{flex:0 0 auto!important;min-width:0!important;border:none!important;background:none!important;align-self:center;font-size:20px;color:var(--gr);padding:0 2px!important}
+  ol,ul{margin:6px 0 6px 22px;padding:0}
+  li{margin:4px 0}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:10px;vertical-align:middle}
+  .t-fz{background:#e0e7ff;color:#3730a3}.t-gh{background:#dcfce7;color:#166534}
+  @media print{.wrap{padding:0}h2{break-after:avoid}pre{white-space:pre-wrap}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Sistema de tarifas — cómo funciona</h1>
+<p class="sub">Mendoza Sol y Nieve · sistema de gestión (GitHub) + página web (Ferozo) · Octubre 2026</p>
+
+<h2>1. La idea general: un solo lugar para cambiar precios</h2>
+<p>Los precios se cambian <strong>únicamente en la Calculadora de Tarifas (Excel)</strong>. Después se sube ese Excel al sistema de gestión y de ahí se reparte a todo lo demás. La web <strong>no guarda tarifas propias</strong>: lee lo que el sistema publicó.</p>
+<div class="flow">
+  <div><b>1 · Calculadora (Excel)</b>Valor base + % por alojamiento → tarifas calculadas. Sirve para cualquier año.</div><div class="arrow">➜</div>
+  <div><b>2 · Sistema de gestión</b><span class="tag t-gh">GitHub Pages</span><br>Botón <code>📥 Actualizar tarifas desde Excel</code> → vista previa → <em>Publicar</em>.</div><div class="arrow">➜</div>
+  <div><b>3 · Firestore</b>Documento <code>meta/tarifas_planilla</code>. Es el "puente" entre el sistema y la web.</div><div class="arrow">➜</div>
+  <div><b>4 · Consumen</b>El propio sistema (reservas, cotizador), el agente de cotización y la web <span class="tag t-fz">Ferozo</span></div>
+</div>
+
+<table>
+<tr><th style="width:23%">Pieza</th><th style="width:24%">Dónde vive</th><th>Qué hace con las tarifas</th></tr>
+<tr><td>Sistema de gestión</td><td><span class="tag t-gh">GitHub</span> <code>MSN_Firebase.html</code></td><td>Lee el Excel, muestra qué cambia, publica. Usa la tabla para precargar el precio de cada reserva y para cotizar en Consultas. Se actualiza solo en todas las PC abiertas.</td></tr>
+<tr><td>Agente de cotización</td><td><span class="tag t-gh">GitHub</span> <code>agente_cotizacion.html</code></td><td>Al abrirlo lee la tabla publicada. Si no puede leerla, usa la tabla de respaldo que trae adentro (base U$S 55).</td></tr>
+<tr><td>Página web</td><td><span class="tag t-fz">Ferozo</span> páginas + <code>assets/js/script.js</code></td><td>Cada precio "Desde U$S …" viene <strong>impreso</strong> en la página; al abrirse, <code>script.js</code> lo reemplaza por el publicado. Si no puede leerlo, queda el número impreso.</td></tr>
+</table>
+
+<h2>2. Cómo se calcula un precio en el sistema</h2>
+<h3>2.1 La tabla</h3>
+<p>Una fila por <strong>alojamiento × cantidad de pasajeros</strong> (28 filas hoy). Las tarifas están en <strong>U$S por noche</strong>. En la planilla vigente hay dos niveles por unidad: <strong>Baja</strong> y <strong>Alta</strong>; y la Alta vale igual para Feriados largos, Invierno y Verano.</p>
+
+<h3>2.2 La temporada la decide la fecha de check-in</h3>
+<table>
+<tr><th style="width:26%">Temporada</th><th>Cuándo aplica</th></tr>
+<tr><td><strong>Feriado largo</strong></td><td>Las fechas del módulo <code>📅 Feriados y Recesos</code> (o, si ese año no tiene cargadas, las verificadas que trae el sistema: 2026 y 2027). Tiene prioridad sobre todo lo demás.</td></tr>
+<tr><td><strong>Receso invernal</strong></td><td>6 al 31 de julio.</td></tr>
+<tr><td><strong>Verano</strong></td><td>Diciembre, enero y febrero.</td></tr>
+<tr><td><strong>Alta</strong></td><td>Agosto y 1 al 5 de julio.</td></tr>
+<tr><td><strong>Baja</strong></td><td>Marzo a junio y septiembre a noviembre. Si cargaste un receso escolar de otra fecha con <em>"Aplicar en tarifas"</em>, esos días de baja pasan a Alta (los de julio ya son receso invernal).</td></tr>
+</table>
+
+<h3>2.3 De dólares a pesos y a la reserva</h3>
+<ul>
+  <li>El dólar blue (venta) se busca <strong>solo al abrir el sistema</strong>. El precio en pesos = tarifa en U$S × dólar del día.</li>
+  <li>En <strong>Nueva reserva</strong>, al elegir alojamiento, cantidad de huéspedes y fecha de ingreso, el sistema completa solo el <em>Valor x noche base</em> y lo explica debajo ("Tarifa automática: U$S 55 × $1.530 …"). Si cambiás fecha, alojamiento o huéspedes, el valor se actualiza. <strong>Si escribís un precio a mano, el sistema no lo pisa.</strong></li>
+  <li>En el módulo <strong>Consultas</strong> la cotización usa la misma tabla (pasajeros exactos o el inmediato inferior).</li>
+  <li><strong>Las reservas ya cargadas no cambian</strong> cuando cambia la planilla: guardan el precio con el que se hicieron.</li>
+  <li>Las columnas de <strong>Plataformas</strong> se publican y se ven en la tabla, pero hoy ni la reserva ni la cotización las usan (se usa la tarifa Normal).</li>
+  <li>Descuentos y promociones (el 10% de septiembre, etc.) <strong>no están en la planilla</strong>: se aplican a mano al confirmar.</li>
+</ul>
+
+<h2>3. Paso a paso: cambiar precios</h2>
+<ol>
+  <li>Abrí la <strong>Calculadora de Tarifas</strong> en Excel, cambiá el valor base o los porcentajes y <strong>guardala</strong> (Ctrl+G; así quedan guardados los valores calculados).</li>
+  <li>Entrá al sistema de gestión → <strong>Tarifas</strong> → botón verde <code>📥 Actualizar tarifas desde Excel</code>. <br><span style="color:#b91c1c">No uses "📊 Cargar desde planilla": es un mecanismo viejo que no actualiza la web.</span></li>
+  <li>Elegí el archivo. El sistema muestra el <strong>valor base</strong>, cuántos valores cambian (resaltados, con el valor anterior tachado) y avisos si algo no cierra.</li>
+  <li>Dejá tildada <em>"Si una celda viene vacía, conservar el valor actual"</em> salvo que quieras borrar ese precio.</li>
+  <li>Tocá <code>✅ Publicar tarifas (sistema + web)</code>. En <strong>Tarifas</strong> el cartel verde pasa a decir "Planilla vigente: base U$S …, cargada el …".</li>
+  <li>Esperá un minuto y refrescá la web con <strong>Ctrl+F5</strong>.</li>
+</ol>
+<div class="box tip"><strong>Cambiar un valor actualiza todo el año:</strong> la planilla es general. Las temporadas salen del calendario, así que no hay que cargar nada "por año".</div>
+<div class="box warn"><strong>Las Leñas:</strong> la planilla no trae precio de <em>Baja</em> para Las Leñas. Mientras esa celda esté vacía, el sistema conserva los valores anteriores (U$S 200/220). Cargá el valor en la planilla cuando lo definan.</div>
+
+<h2>4. La web (Ferozo): qué se actualiza solo y qué no</h2>
+<p>Solo se actualizan los números marcados con <code>data-tarifa</code>. Hoy están en:</p>
+<table>
+<tr><th>Página</th><th>Qué muestra</th></tr>
+<tr><td><code>alojamientos.html</code></td><td>"Desde U$S …" de Depto 2, Depto 3, Cabaña Loft y Cabaña Grande.</td></tr>
+<tr><td><code>potrerillos.html</code></td><td>Cuadro comparativo y tarjetas de Loft y Grande.</td></tr>
+<tr><td><code>mendoza.html</code></td><td>"Desde" y "Temporada alta desde" de Depto 2 y Depto 3.</td></tr>
+<tr><td><code>lenas.html</code></td><td>Precio de temporada de esquí.</td></tr>
+</table>
+<div class="box info"><strong>"Desde"</strong> = la tarifa Normal de baja más barata de ese alojamiento (cualquier cantidad de pasajeros). <strong>"Temporada alta desde"</strong> = la alta más barata. Redondeado a dólares enteros.</div>
+<div class="box bad"><strong>Cualquier otra página que tenga un precio escrito a mano</strong> (por ejemplo la página de inicio, un cotizador propio, una promo) <strong>no se actualiza sola</strong>. Para convertirla, el precio se escribe así:
+<pre>Desde U$S &lt;span data-tarifa="desde" data-alo="Cabaña Loft"&gt;78&lt;/span&gt;</pre>
+<code>data-tarifa</code> puede ser <code>desde</code> o <code>alta</code>. Los valores válidos de <code>data-alo</code> son: <code>Departamento Ciudad de Mendoza 2</code>, <code>Departamento Ciudad de Mendoza 3</code>, <code>Cabaña Loft</code>, <code>Cabaña grande</code>, <code>Departamento 4 pax VLL</code>. El número que se escribe adentro es el de respaldo si la lectura falla.</div>
+
+<h2>5. "Subí el Excel y la web sigue mostrando U$S 46": cómo encontrar la causa</h2>
+<p>La web muestra 46 solo si hay <strong>una página vieja en Ferozo</strong> o <strong>una página que nunca se convirtió</strong>. Seguí este orden:</p>
+
+<h3>Paso 1 — ¿Se publicó en Firestore?</h3>
+<p>Abrí esta dirección en el navegador:</p>
+<pre>https://firestore.googleapis.com/v1/projects/mendoza-sol-nieve-15fba/databases/(default)/documents/meta/tarifas_planilla</pre>
+<table>
+<tr><th style="width:34%">Qué ves</th><th>Qué significa y qué hacer</th></tr>
+<tr><td>Un texto largo con <code>"json": { "stringValue": …</code></td><td>Publicado y legible desde afuera. Seguí con el paso 2.</td></tr>
+<tr><td><code>NOT_FOUND</code> (404)</td><td>Nunca se publicó. Se cargó el Excel por el botón viejo o se salió sin tocar <em>Publicar</em>. Repetí la sección 3.</td></tr>
+<tr><td><code>PERMISSION_DENIED</code> (403)</td><td>Las reglas de Firestore bloquean la lectura pública de <code>meta</code>. Hay que permitir leer ese documento (si tus reglas son abiertas no debería pasar). Mientras tanto la web muestra el número impreso.</td></tr>
+</table>
+
+<h3>Paso 2 — ¿La página de Ferozo es la nueva?</h3>
+<p>Entrá a la página (por ejemplo <code>alojamientos.html</code>), apretá <strong>Ctrl+U</strong> (ver código fuente) y buscá <code>data-tarifa</code>.</p>
+<ul>
+  <li><strong>No aparece</strong> → en Ferozo sigue la versión vieja. Subí la página nueva.</li>
+  <li><strong>Aparece</strong> y el número impreso es 55 (o el de tu base) → la página está bien. Seguí con el paso 3.</li>
+</ul>
+
+<h3>Paso 3 — ¿Está el script nuevo?</h3>
+<p>Abrí <code>https://www.mendozasolynieve.com.ar/assets/js/script.js</code> y buscá <code>cargarTarifasWeb</code>. Si no está, subí el <code>script.js</code> nuevo a <code>assets/js/</code>.</p>
+
+<h3>Paso 4 — Caché</h3>
+<p>Refrescá con <strong>Ctrl+F5</strong> (o probá en una ventana privada). Si Ferozo tiene caché activada, puede demorar unos minutos.</p>
+
+<h3>Paso 5 — ¿Es una página que no está en la lista de la sección 4?</h3>
+<p>Entonces ese 46 está escrito a mano. Mandame ese archivo y lo convierto, o cambiá el precio a mano con el modelo de la sección 4.</p>
+
+<h2>6. Qué archivos subir y dónde</h2>
+<h3><span class="tag t-fz">FEROZO</span> — carpeta pública del sitio (<code>public_html</code>)</h3>
+<table>
+<tr><th style="width:36%">Archivo</th><th>Para qué</th></tr>
+<tr><td><code>assets/js/script.js</code> <em>(subir el archivo "script.js" a esa carpeta)</em></td><td><strong>Obligatorio:</strong> sin él los precios no se actualizan solos.</td></tr>
+<tr><td><code>alojamientos.html</code></td><td>Precios dinámicos, fotos reales, "Desde U$S" corregido.</td></tr>
+<tr><td><code>potrerillos.html</code></td><td>Precios dinámicos, ficha de Cabaña Grande, promo de agosto fuera, maquetación corregida.</td></tr>
+<tr><td><code>mendoza.html</code></td><td>Precios dinámicos, textos con caracteres rotos corregidos.</td></tr>
+<tr><td><code>lenas.html</code></td><td>Precio dinámico, textos corregidos.</td></tr>
+<tr><td><code>promociones.html</code> <em>(si todavía no la subiste)</em></td><td>Promos de septiembre en tonos verdes, sin la de agosto.</td></tr>
+<tr><td><code>blog.html</code> <em>(si todavía no la subiste)</em></td><td>Blog arreglado (los artículos se abren) + 4 artículos de septiembre.</td></tr>
+</table>
+<p>No hace falta tocar: <code>galeria.html</code> ni el resto de las imágenes (las fotos que usan las páginas ya están en <code>assets/img/</code>).</p>
+
+<h3><span class="tag t-gh">GITHUB</span> — repositorio <code>msn-reservas</code>, todos en la misma carpeta</h3>
+<table>
+<tr><th style="width:36%">Archivo</th><th>Para qué</th></tr>
+<tr><td><code>MSN_Firebase.html</code></td><td><strong>Sistema de gestión:</strong> carga del Excel de la Calculadora, módulo Feriados y Recesos (con 2026 corregido y 2027), precio automático de reserva corregido y todas las mejoras anteriores.</td></tr>
+<tr><td><code>agente_cotizacion.html</code></td><td>Tabla de respaldo actualizada (base U$S 55) y lectura de la tabla publicada.</td></tr>
+<tr><td><code>instructivo_tarifas_msn.html</code></td><td>Este instructivo.</td></tr>
+</table>
+<p>Los otros 4 agentes y <code>instructivo_agentes_msn.html</code> no cambiaron: subilos solo si todavía no están en el repositorio. <code>tarifas_central.html</code> quedó <strong>obsoleto</strong> (guarda tarifas de base 46): no lo uses para precios.</p>
+<div class="box info">Después de subir a GitHub, esperá 1 a 5 minutos y entrá con <strong>Ctrl+F5</strong>.</div>
+
+<h2>7. Mantenimiento: qué revisar cada tanto</h2>
+<table>
+<tr><th style="width:30%">Cuándo</th><th>Qué hacer</th></tr>
+<tr><td>Cambia un precio</td><td>Excel → <code>📥 Actualizar tarifas desde Excel</code> → Publicar (sección 3).</td></tr>
+<tr><td>Diciembre de cada año</td><td>El Gobierno decreta los "días no laborables con fines turísticos" del año siguiente (para 2027 todavía no están). Revisá <code>📅 Feriados y Recesos</code> y ajustá o cargá las fechas nuevas.</td></tr>
+<tr><td>Cuando salga la resolución del Consejo Federal de Educación</td><td>Volvé a cargar los <strong>recesos de invierno</strong> del año con las fechas oficiales. Hoy los de 2027 están marcados <em>ESTIMADO</em>.</td></tr>
+<tr><td>Falta el precio de Baja de Las Leñas</td><td>Completarlo en la planilla (ver el aviso de la sección 3).</td></tr>
+</table>
+
+<h2>8. Lo que el sistema no hace (para no esperar de más)</h2>
+<ul>
+  <li>No cambia el precio de reservas ya hechas.</li>
+  <li>No aplica descuentos ni promociones automáticamente.</li>
+  <li>No usa hoy la tarifa de Plataformas en reservas ni en cotizaciones.</li>
+  <li>No actualiza páginas web con precios escritos a mano (solo las que usan <code>data-tarifa</code>).</li>
+</ul>
+
+</div>
+</body>
+</html>
